@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ontology 落地：从词表到可运行的推理层 / Ontology in Production: From Vocabulary to a Running Reasoning Layer — agentic 笔记</title>
+  <style>
+:root{--ink:#17202e;--muted:#5b6b80;--line:#e5eaf1;--bg:#fbfcfe;--accent:#0f766e;--codebg:#101826}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+.site{max-width:820px;margin:0 auto;padding:28px 24px 0;display:flex;align-items:baseline;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.04em}.brand span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}nav a:hover{color:var(--ink)}
+main{max-width:820px;margin:0 auto;padding:40px 24px 72px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--accent);font-weight:700;text-transform:uppercase;margin:0 0 10px}
+h1{font-size:34px;line-height:1.4;margin:0 0 6px;letter-spacing:.01em}
+.subtitle{color:var(--muted);font-size:18px;font-style:italic;margin:0 0 12px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 28px}
+.lede{font-size:19px;color:#303c4d;margin:0 0 30px;padding-left:18px;border-left:3px solid var(--accent)}
+p{margin:0 0 18px;color:#2c3849}
+figure{margin:26px 0 30px}
+figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+figcaption{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.7}
+.figs-title{font-size:16px;letter-spacing:.08em;color:var(--muted);margin:36px 0 6px;text-transform:uppercase}
+.divider{margin:54px 0 10px;padding-top:26px;border-top:1px solid var(--line);font-size:12px;letter-spacing:.3em;color:var(--accent);font-weight:700}
+h2{font-size:26px;line-height:1.45;margin:10px 0 14px}
+.refs{margin:44px 0 0;padding:22px 0 0;border-top:1px solid var(--line)}
+.refs h3{font-size:15px;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+.refs ul{margin:0;padding-left:20px}.refs li{font-size:14px;color:#45536a;margin-bottom:6px}
+.refs a{color:var(--accent);text-decoration:none}
+.postlist{list-style:none;margin:30px 0 0;padding:0}
+.postlist li{border-top:1px solid var(--line);padding:22px 0 16px}
+.postlist h2{font-size:21px;margin:0;padding:0;border:0;line-height:1.5}
+.postlist h2 a{color:var(--ink);text-decoration:none}
+.postlist h2 a:hover{color:var(--accent)}
+.postlist .en{color:var(--muted);font-size:13px;font-style:italic;margin-top:2px}
+.postlist .date{font-size:13px;color:var(--muted)}
+.postlist p{margin:8px 0 0;color:#38455a}
+footer{max-width:820px;margin:0 auto;padding:22px 24px 46px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+  <header class="site">
+    <div class="brand">agentic 笔记 <span>/</span> harness analysis</div>
+    <nav><a href="../index.html">首页</a><a href="#">系列</a><a href="#">关于</a></nav>
+  </header>
+  <main>    <article>
+      <p class="kicker">harness analysis · 16</p>
+      <h1>Ontology 落地：从词表到可运行的推理层</h1>
+      <p class="subtitle">Ontology in Production: From Vocabulary to a Running Reasoning Layer</p>
+      <p class="meta">2026-12-11 · 双语 · 8 张架构图 · agentic 笔记</p>
+      <p class="lede">上次讲的是 ontology 该长什么样，这篇讲它怎么真正跑起来：抽取、链接、构图、校验、查询与治理，每一步都会踩坑。</p>
+      <p>落地第一步是抽取。文档里没有现成的三元组，需要把实体、属性、关系从文本里抽出来。规则 + 模型混合是常态：规则保精度，模型补召回；抽取结果必须带出处（文档、段落、偏移），否则后面无法回溯、无法纠错。</p>
+      <p>第二步是链接：抽出来的“张三”要合并到同一个实体节点上。这一步最容易出错的是重名与别名——同一个人可能有三个写法，两个不同的人可能同名。实用做法是分档处理：高置信度自动合并，中置信度进入人工复核队列，低置信度保持分离并保留证据。</p>
+      <p>第三步是构图与校验。图数据库负责存储与查询，约束层（类似 SHACL 的思路）负责检查“每份合同必须有签署方”“日期必须早于截止日”。校验失败不应该阻塞整批导入，而是把违规记录单独落表，供补救。</p>
+      <p>第四步是查询与服务。对 agent 暴露的接口最好不是自由 SPARQL，而是几个语义明确的查询：按实体取子图、按关系找路径、按约束做检查。每个接口返回结构化的结果加来源；便于模型引用，也便于审计。</p>
+      <p>第五步是治理与演进。词表要有主人与评审流程，版本发布带迁移脚本；实例数据要有过期策略；每次变更都要能在审计里看到是谁、为什么改。知识层一旦进入生产，变更成本远高于代码。</p>
+      <p>最后提醒一句：ontology 项目最常见的失败不是技术，而是范围失控——试图一次建模整个业务。正确做法是选一个高价值场景（比如合同要素抽取）做闭环，先证明“少犯错”，再逐步扩展词表。</p>
+      <p class="figs-title">Architecture figures</p>
+      <figure>
+        <img src="../assets/a16-f01.png" alt="figure 1">
+        <figcaption>图 1 · Production pipeline / Fig. 1 — Production pipeline</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f02.png" alt="figure 2">
+        <figcaption>图 2 · From documents to grounded answers / Fig. 2 — From documents to grounded answers</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f03.png" alt="figure 3">
+        <figcaption>图 3 · Components around the graph service / Fig. 3 — Components around the graph service</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f04.png" alt="figure 4">
+        <figcaption>图 4 · Production tensions / Fig. 4 — Production tensions</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f05.png" alt="figure 5">
+        <figcaption>图 5 · Rolling out ontology / Fig. 5 — Rolling out ontology</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f06.png" alt="figure 6">
+        <figcaption>图 6 · Raw text into trusted facts / Fig. 6 — Raw text into trusted facts</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f07.png" alt="figure 7">
+        <figcaption>图 7 · Service internals / Fig. 7 — Service internals</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a16-f08.png" alt="figure 8">
+        <figcaption>图 8 · Stage responsibilities / Fig. 8 — Stage responsibilities</figcaption>
+      </figure>
+      <p class="divider">ENGLISH</p>
+      <h2>Ontology in Production: From Vocabulary to a Running Reasoning Layer</h2>
+      <p class="lede">The last piece described what an ontology should look like; this one covers how it actually runs: extraction, linking, graph building, validation, query and governance — each step with its own traps.</p>
+      <p>The first step is extraction. Documents do not contain ready-made triples; entities, attributes and relations must be pulled out of text. Rules plus models is the normal mix: rules protect precision, models add recall. Every extraction must carry provenance — document, paragraph, offset — or later correction becomes impossible.</p>
+      <p>The second step is linking. 'Zhang San' extracted from three documents should merge into one entity node. The hard part is collisions and aliases: one person may be written three ways, two different people may share a name. A practical approach tiers the decisions: high confidence merges automatically, medium confidence goes to human review, low confidence stays separate with evidence retained.</p>
+      <p>The third step is graph construction and validation. A graph database stores and queries; a constraint layer (in the spirit of SHACL) checks that every contract has a signatory and every date precedes its deadline. Failed checks should not block a batch import — route violations to a separate table for repair.</p>
+      <p>The fourth step is query and service. The interface exposed to agents should not be free-form SPARQL but a few semantically clear calls: subgraph by entity, path by relation, check by constraint. Each returns structured results with provenance, which helps both citations and audits.</p>
+      <p>The fifth step is governance and evolution. Vocabularies need owners and review flows; every release ships with a migration script; instance data needs expiry policies; every change must be attributable in the audit log. Once the knowledge layer is in production, change costs more than code.</p>
+      <p>A final warning: ontology projects rarely fail on technology — they fail on scope. Trying to model the whole business at once is the classic mistake. Pick one high-value scenario, close the loop, prove fewer mistakes, then grow the vocabulary.</p>
+      <div class="refs">
+        <h3>参考</h3>
+        <ul>
+        <li><a href="https://github.com/deepseek-ai/deepseek-harness">deepseek-ai/deepseek-harness</a></li>
+        <li><a href="https://github.com/TencentCloud/Octop">TencentCloud/Octop</a></li>
+        <li><a href="https://github.com/agent-substrate/substrate">agent-substrate/substrate</a></li>
+        <li><a href="https://github.com/anomalyco/opencode">anomalyco/opencode</a></li>
+        <li><a href="https://github.com/deepseek-ai/dsh-superagent-prototype">deepseek-ai/dsh-superagent-prototype</a></li>
+        </ul>
+      </div>
+    </article></main>
+  <footer><div>© 2026 agentic 笔记 · 个人研究笔记</div><div><a href="#">RSS</a> · <a href="#">归档</a></div></footer>
+</body>
+</html>

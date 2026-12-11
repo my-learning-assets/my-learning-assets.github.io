@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent 编排：从单循环到多智能体的调度艺术 / Agent Orchestration: The Art of Scheduling Multiple Agents — agentic 笔记</title>
+  <style>
+:root{--ink:#17202e;--muted:#5b6b80;--line:#e5eaf1;--bg:#fbfcfe;--accent:#0f766e;--codebg:#101826}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+.site{max-width:820px;margin:0 auto;padding:28px 24px 0;display:flex;align-items:baseline;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.04em}.brand span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}nav a:hover{color:var(--ink)}
+main{max-width:820px;margin:0 auto;padding:40px 24px 72px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--accent);font-weight:700;text-transform:uppercase;margin:0 0 10px}
+h1{font-size:34px;line-height:1.4;margin:0 0 6px;letter-spacing:.01em}
+.subtitle{color:var(--muted);font-size:18px;font-style:italic;margin:0 0 12px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 28px}
+.lede{font-size:19px;color:#303c4d;margin:0 0 30px;padding-left:18px;border-left:3px solid var(--accent)}
+p{margin:0 0 18px;color:#2c3849}
+figure{margin:26px 0 30px}
+figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+figcaption{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.7}
+.figs-title{font-size:16px;letter-spacing:.08em;color:var(--muted);margin:36px 0 6px;text-transform:uppercase}
+.divider{margin:54px 0 10px;padding-top:26px;border-top:1px solid var(--line);font-size:12px;letter-spacing:.3em;color:var(--accent);font-weight:700}
+h2{font-size:26px;line-height:1.45;margin:10px 0 14px}
+.refs{margin:44px 0 0;padding:22px 0 0;border-top:1px solid var(--line)}
+.refs h3{font-size:15px;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+.refs ul{margin:0;padding-left:20px}.refs li{font-size:14px;color:#45536a;margin-bottom:6px}
+.refs a{color:var(--accent);text-decoration:none}
+.postlist{list-style:none;margin:30px 0 0;padding:0}
+.postlist li{border-top:1px solid var(--line);padding:22px 0 16px}
+.postlist h2{font-size:21px;margin:0;padding:0;border:0;line-height:1.5}
+.postlist h2 a{color:var(--ink);text-decoration:none}
+.postlist h2 a:hover{color:var(--accent)}
+.postlist .en{color:var(--muted);font-size:13px;font-style:italic;margin-top:2px}
+.postlist .date{font-size:13px;color:var(--muted)}
+.postlist p{margin:8px 0 0;color:#38455a}
+footer{max-width:820px;margin:0 auto;padding:22px 24px 46px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+  <header class="site">
+    <div class="brand">agentic 笔记 <span>/</span> harness analysis</div>
+    <nav><a href="../index.html">首页</a><a href="#">系列</a><a href="#">关于</a></nav>
+  </header>
+  <main>    <article>
+      <p class="kicker">harness analysis · 14</p>
+      <h1>Agent 编排：从单循环到多智能体的调度艺术</h1>
+      <p class="subtitle">Agent Orchestration: The Art of Scheduling Multiple Agents</p>
+      <p class="meta">2026-11-24 · 双语 · 8 张架构图 · agentic 笔记</p>
+      <p class="lede">一个 agent 是循环，多个 agent 就是调度问题：怎么拆任务、怎么分派、怎么共享状态、怎么合并结果。这一篇把编排的骨架拆开，对照五个项目看各自的答案。</p>
+      <p>编排解决的是“一个目标变成多个执行者”的问题。最小模型是三段：规划（把目标拆成任务图）、调度（把任务分配给 worker 并管理依赖）、合并（把多个结果整合成最终产出）。三段之外还需要一个仲裁角色：冲突时谁说了算。</p>
+      <p>拓扑结构决定协作成本。串行链最便宜但没有并行收益；监督者模式（supervisor + workers）适合可分解的任务，代价是监督者成为瓶颈；对等网络更灵活，但对状态的共识要求最高。真实系统往往是混合：监督者分派、worker 内部再自组织。</p>
+      <p>共享状态是编排里最容易出错的地方。多个 agent 同时写同一份文件、同一段记忆，冲突不可避免。工程上的答案是把共享面收窄：任务图与产出走消息总线，工作文件按 worker 隔离，合并阶段才允许写主分支。</p>
+      <p>交接协议同样重要：一个 worker 把任务交还时，必须携带结构化的结果（做了什么、改了什么、还剩什么），而不是一段自由文本。没有交接协议的多 agent，本质上是几个人在同一个群聊里各说各话。</p>
+      <p>对照五个项目：superagent 用工作项把“谁在什么时候做什么”显式化；Octop 的 AgentTeams 让协调者调度多个专家；deepseek-harness 把编排能力下放给插件；Substrate 用 actor 池调度执行单元；opencode 用子代理处理可并行的探索任务。形态不同，问题相同：任务图、状态所有权、冲突仲裁。</p>
+      <p>最后是评测：编排系统的指标不是单 agent 的完成率，而是“并行收益是否大于协调成本”。如果两个 agent 的协作产出不如一个 agent 独立完成，那就不是编排，是内耗。</p>
+      <p class="figs-title">Architecture figures</p>
+      <figure>
+        <img src="../assets/a14-f01.png" alt="figure 1">
+        <figcaption>图 1 · Orchestration layers / Fig. 1 — Orchestration layers</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f02.png" alt="figure 2">
+        <figcaption>图 2 · One goal through many hands / Fig. 2 — One goal through many hands</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f03.png" alt="figure 3">
+        <figcaption>图 3 · Roles around the orchestrator / Fig. 3 — Roles around the orchestrator</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f04.png" alt="figure 4">
+        <figcaption>图 4 · Orchestration tensions / Fig. 4 — Orchestration tensions</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f05.png" alt="figure 5">
+        <figcaption>图 5 · Building orchestration / Fig. 5 — Building orchestration</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f06.png" alt="figure 6">
+        <figcaption>图 6 · From goal to consolidated result / Fig. 6 — From goal to consolidated result</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f07.png" alt="figure 7">
+        <figcaption>图 7 · Orchestration structure / Fig. 7 — Orchestration structure</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a14-f08.png" alt="figure 8">
+        <figcaption>图 8 · How projects orchestrate / Fig. 8 — How projects orchestrate</figcaption>
+      </figure>
+      <p class="divider">ENGLISH</p>
+      <h2>Agent Orchestration: The Art of Scheduling Multiple Agents</h2>
+      <p class="lede">One agent is a loop; many agents become a scheduling problem: how to decompose, dispatch, share state and merge results. This piece dissects the orchestration skeleton and the five projects' answers.</p>
+      <p>Orchestration turns one goal into many executors. The minimal model has three stages: planning (decompose into a task graph), scheduling (assign tasks to workers and manage dependencies), and merging (consolidate results). A fourth role—the arbiter—decides who wins conflicts.</p>
+      <p>Topology determines coordination cost. Serial chains are cheap but gain nothing from parallelism; supervisor plus workers suits decomposable tasks at the price of a bottleneck; peer networks are flexible but demand the strongest consensus on state. Real systems mix them: a supervisor dispatches, and workers self-organize inside.</p>
+      <p>Shared state is where orchestration breaks. Multiple agents writing the same file or memory guarantees conflicts. The engineering answer is to narrow the shared surface: task graphs and outputs travel a message bus, worker files stay isolated, and only the merge stage may write the main branch.</p>
+      <p>Handoff protocols matter as much: when a worker returns a task, it must carry a structured result—what was done, what changed, what remains—not free text. Without handoff protocols, multiple agents are just people talking past each other in a group chat.</p>
+      <p>Across the five projects: superagent makes 'who does what, when' explicit through work items; Octop's AgentTeams lets a coordinator schedule experts; deepseek-harness delegates orchestration to plugins; Substrate schedules execution through actor pools; opencode uses subagents for parallel exploration. Shapes differ; questions repeat: task graph, state ownership, conflict arbitration.</p>
+      <p>Finally, evaluation: the metric for orchestration is not single-agent completion but whether parallel gain exceeds coordination cost. If two agents together do worse than one alone, that is not orchestration—it is friction.</p>
+      <div class="refs">
+        <h3>参考</h3>
+        <ul>
+        <li><a href="https://github.com/deepseek-ai/dsh-superagent-prototype">deepseek-ai/dsh-superagent-prototype</a></li>
+        <li><a href="https://github.com/TencentCloud/Octop">TencentCloud/Octop</a></li>
+        <li><a href="https://github.com/deepseek-ai/deepseek-harness">deepseek-ai/deepseek-harness</a></li>
+        <li><a href="https://github.com/agent-substrate/substrate">agent-substrate/substrate</a></li>
+        <li><a href="https://github.com/anomalyco/opencode">anomalyco/opencode</a></li>
+        </ul>
+      </div>
+    </article></main>
+  <footer><div>© 2026 agentic 笔记 · 个人研究笔记</div><div><a href="#">RSS</a> · <a href="#">归档</a></div></footer>
+</body>
+</html>

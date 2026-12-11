@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ontology 与 Agent：把世界建模成可推理的结构 / Ontology and Agents: Modeling the World into Reasonable Structure — agentic 笔记</title>
+  <style>
+:root{--ink:#17202e;--muted:#5b6b80;--line:#e5eaf1;--bg:#fbfcfe;--accent:#0f766e;--codebg:#101826}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+.site{max-width:820px;margin:0 auto;padding:28px 24px 0;display:flex;align-items:baseline;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.04em}.brand span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}nav a:hover{color:var(--ink)}
+main{max-width:820px;margin:0 auto;padding:40px 24px 72px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--accent);font-weight:700;text-transform:uppercase;margin:0 0 10px}
+h1{font-size:34px;line-height:1.4;margin:0 0 6px;letter-spacing:.01em}
+.subtitle{color:var(--muted);font-size:18px;font-style:italic;margin:0 0 12px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 28px}
+.lede{font-size:19px;color:#303c4d;margin:0 0 30px;padding-left:18px;border-left:3px solid var(--accent)}
+p{margin:0 0 18px;color:#2c3849}
+figure{margin:26px 0 30px}
+figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+figcaption{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.7}
+.figs-title{font-size:16px;letter-spacing:.08em;color:var(--muted);margin:36px 0 6px;text-transform:uppercase}
+.divider{margin:54px 0 10px;padding-top:26px;border-top:1px solid var(--line);font-size:12px;letter-spacing:.3em;color:var(--accent);font-weight:700}
+h2{font-size:26px;line-height:1.45;margin:10px 0 14px}
+.refs{margin:44px 0 0;padding:22px 0 0;border-top:1px solid var(--line)}
+.refs h3{font-size:15px;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+.refs ul{margin:0;padding-left:20px}.refs li{font-size:14px;color:#45536a;margin-bottom:6px}
+.refs a{color:var(--accent);text-decoration:none}
+.postlist{list-style:none;margin:30px 0 0;padding:0}
+.postlist li{border-top:1px solid var(--line);padding:22px 0 16px}
+.postlist h2{font-size:21px;margin:0;padding:0;border:0;line-height:1.5}
+.postlist h2 a{color:var(--ink);text-decoration:none}
+.postlist h2 a:hover{color:var(--accent)}
+.postlist .en{color:var(--muted);font-size:13px;font-style:italic;margin-top:2px}
+.postlist .date{font-size:13px;color:var(--muted)}
+.postlist p{margin:8px 0 0;color:#38455a}
+footer{max-width:820px;margin:0 auto;padding:22px 24px 46px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+  <header class="site">
+    <div class="brand">agentic 笔记 <span>/</span> harness analysis</div>
+    <nav><a href="../index.html">首页</a><a href="#">系列</a><a href="#">关于</a></nav>
+  </header>
+  <main>    <article>
+      <p class="kicker">harness analysis · 15</p>
+      <h1>Ontology 与 Agent：把世界建模成可推理的结构</h1>
+      <p class="subtitle">Ontology and Agents: Modeling the World into Reasonable Structure</p>
+      <p class="meta">2026-12-07 · 双语 · 8 张架构图 · agentic 笔记</p>
+      <p class="lede">Agent 不缺文本，缺的是“结构化的共识”：实体是什么、之间有什么关系、哪些约束不能违反。这一篇讨论 ontology 在 harness 里的位置，以及工程上该怎么落地。</p>
+      <p>ontology 的核心很简单：类（概念）、关系（属性）、实例（事实）与约束（规则）。四件事写清楚，机器就能在“概念层”而不是“字符串层”做推理：知道“合同是一种文件”、知道“签署方是人或组织”、知道“一份合同至少有一个签署方”。</p>
+      <p>agent 需要它，是因为 grounding 与一致性。纯文本检索会把“张三的合同”和“张叁的合同”当成同一堆向量；有了实体与关系，检索可以走图：先链接实体，再沿关系取子图，最后把结构化结果与来源一起塞进上下文。</p>
+      <p>工程上最大的坑是表达力与成本的平衡。完整的 OWL 推理很重，大多数团队实际需要的是一个务实子集：用 RDFS/OWL-lite 定义类与关系，用 SHACL 写约束，用 SPARQL 或图数据库查询。把“能推理”降级为“能校验”，往往已经解决八成问题。</p>
+      <p>对 harness 来说，ontology 有三个落点。第一是上下文：检索前置到实体与关系层，减少噪音与幻觉。第二是工具：工具参数绑定 schema，例如“按合同 ID 查询”而不是“自由文本搜索”。第三是权限：策略可以按实体类型与关系声明，例如“只能读取与本人相关的合同”。</p>
+      <p>版本与治理同样不能省：词表是有主人的，类与关系一旦发布就要有版本与弃用周期；实例数据要带来源与时间；迁移要有脚本与回滚。没有治理的知识图谱，半年后就会变成一张谁都不敢改的蜘蛛网。</p>
+      <p>评测也要换指标：不是“召回率”一项，而是实体链接准确率、子图完整性、约束违反率、以及下游任务的成功率。ontology 的价值最终体现在 agent 少犯错，而不是图更漂亮。</p>
+      <p class="figs-title">Architecture figures</p>
+      <figure>
+        <img src="../assets/a15-f01.png" alt="figure 1">
+        <figcaption>图 1 · Ontology layers / Fig. 1 — Ontology layers</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f02.png" alt="figure 2">
+        <figcaption>图 2 · From question to grounded answer / Fig. 2 — From question to grounded answer</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f03.png" alt="figure 3">
+        <figcaption>图 3 · Ontology artifacts / Fig. 3 — Ontology artifacts</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f04.png" alt="figure 4">
+        <figcaption>图 4 · Design tensions / Fig. 4 — Design tensions</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f05.png" alt="figure 5">
+        <figcaption>图 5 · Adopting ontology / Fig. 5 — Adopting ontology</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f06.png" alt="figure 6">
+        <figcaption>图 6 · Knowledge into context / Fig. 6 — Knowledge into context</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f07.png" alt="figure 7">
+        <figcaption>图 7 · Ontology structure / Fig. 7 — Ontology structure</figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/a15-f08.png" alt="figure 8">
+        <figcaption>图 8 · Where ontology plugs into the harness / Fig. 8 — Where ontology plugs into the harness</figcaption>
+      </figure>
+      <p class="divider">ENGLISH</p>
+      <h2>Ontology and Agents: Modeling the World into Reasonable Structure</h2>
+      <p class="lede">Agents lack structured consensus more than they lack text: what entities exist, how they relate, which constraints must hold. This piece places ontology inside the harness and discusses how to land it in engineering.</p>
+      <p>An ontology is simple at its core: classes (concepts), relations (properties), instances (facts) and constraints (rules). Write those four down and machines reason at the concept level instead of the string level — knowing a contract is a document, a signatory is a person or an organization, and every contract has at least one signatory.</p>
+      <p>Agents need this for grounding and consistency. Pure text retrieval collapses 'Zhang San's contract' and 'Zhang San-other-spelling's contract' into one pile of vectors; with entities and relations, retrieval walks a graph: link entities, take the relevant subgraph, then place structured results and provenance into context.</p>
+      <p>The biggest engineering trap is the balance between expressivity and cost. Full OWL reasoning is heavy; most teams need a pragmatic subset: RDFS/OWL-lite for classes and relations, SHACL for constraints, SPARQL or a graph database for queries. Downgrading from 'reasoning' to 'validation' usually solves eighty percent of the problem.</p>
+      <p>Inside a harness, ontology has three footholds. First, context: retrieval starts at the entity and relation layer, cutting noise and hallucination. Second, tools: parameters bind to schemas — 'query by contract ID' instead of 'free-text search'. Third, permission: policies can be declared over entity types and relations, such as 'only contracts related to the user'.</p>
+      <p>Versioning and governance are not optional: vocabularies have owners; classes and relations need versions and deprecation windows once published; instance data needs provenance and timestamps; migrations need scripts and rollbacks. A knowledge graph without governance becomes a spider web nobody dares to touch within six months.</p>
+      <p>Evaluation needs different metrics: not recall alone, but entity-linking accuracy, subgraph completeness, constraint-violation rate, and downstream task success. The value of ontology shows up as fewer agent mistakes, not prettier graphs.</p>
+      <div class="refs">
+        <h3>参考</h3>
+        <ul>
+        <li><a href="https://github.com/deepseek-ai/deepseek-harness">deepseek-ai/deepseek-harness</a></li>
+        <li><a href="https://github.com/TencentCloud/Octop">TencentCloud/Octop</a></li>
+        <li><a href="https://github.com/agent-substrate/substrate">agent-substrate/substrate</a></li>
+        <li><a href="https://github.com/anomalyco/opencode">anomalyco/opencode</a></li>
+        <li><a href="https://github.com/deepseek-ai/dsh-superagent-prototype">deepseek-ai/dsh-superagent-prototype</a></li>
+        </ul>
+      </div>
+    </article></main>
+  <footer><div>© 2026 agentic 笔记 · 个人研究笔记</div><div><a href="#">RSS</a> · <a href="#">归档</a></div></footer>
+</body>
+</html>
